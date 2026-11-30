@@ -18,6 +18,8 @@ public:
 	Vector3 GetPostion() const { return m_Position; }
 	Vector3 GetForward() const;
 	Vector3 GetRight() const;
+
+	float ClampAxis(float _axis);
 	
 private:
 	void Move(const InputSnapshot& _input, float _dt);

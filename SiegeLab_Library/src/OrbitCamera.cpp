@@ -11,7 +11,7 @@ constexpr float DefaultZoomSpeed = 25.0f;
 constexpr float DefaultFovY = 45.0f;
 constexpr float FullTurn = 360.0f;
 
-float ClampAxis(float axis) {
+float OrbitCamera::ClampAxis(float axis) {
 	return std::clamp(axis, -1.0f, 1.0f);
 }
 

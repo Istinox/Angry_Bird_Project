@@ -24,6 +24,8 @@ public:
 	Vector3 GetTarget() const { return m_target; }
 	Vector3 GetPosition() const;
 
+	float ClampAxis(float axis);
+
 private:
 	float ClampPitch(float pitch_) const;
 	float ClampDistance(float distance_) const;

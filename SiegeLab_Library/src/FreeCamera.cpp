@@ -8,7 +8,7 @@ constexpr float kFullTurn = 360.0f;
 constexpr float kFieldOfView = 45.0f;
 constexpr float kEpsilon = 1e-6f;
 
-float ClampAxis(float _axis) {
+float FreeCamera::ClampAxis(float _axis) {
   return std::clamp(_axis, -1.0f, 1.0f);
 }
 
