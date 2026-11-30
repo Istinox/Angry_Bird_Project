@@ -6,17 +6,17 @@
 class OrbitCamera : public ICameraController
 {
 public:
-	OrbitCamera(Vector3 _target, float _distance, float _rotationSpeed);
+	OrbitCamera(Vector3 target_, float distance_, float rotationSpeed_);
 
-	void Update(const InputSnapshot& _input, float _dt) override;
+	void Update(const InputSnapshot& input_, float dt_) override;
 	Camera3D GetCamera() const override;
 	void Reset() override;
 
-	void SetYawPitch(float _yaw, float _dt);
-	void SetDistance(float _distance);
-	void SetPitchLimits(float _inPitch, float _maxPitch);
-	void SetDistanceLimits(float _minDistance, float _maxDistance);
-	void SetZoomSpeed(float _zoomSpeed);
+	void SetYawPitch(float yaw_, float pitch_);
+	void SetDistance(float distance_);
+	void SetPitchLimits(float minPitch_, float maxPitch_);
+	void SetDistanceLimits(float minDistance_, float maxDistance_);
+	void SetZoomSpeed(float zoomSpeed_);
 
 	float GetYaw() const { return m_yaw; }
 	float GetPitch() const { return m_pitch; }
@@ -25,8 +25,8 @@ public:
 	Vector3 GetPosition() const;
 
 private:
-	float ClampPitch(float pitch) const;
-	float ClampDistance(float distance) const;
+	float ClampPitch(float pitch_) const;
+	float ClampDistance(float distance_) const;
 
 	Vector3 m_target;
 	float m_rotationSpeed;

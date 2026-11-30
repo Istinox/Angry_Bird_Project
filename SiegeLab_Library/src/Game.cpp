@@ -2,34 +2,44 @@
 #include "framework.h"
 
 #include "Game.h"
-#include <ObjectPool.h>
+#include "ObjectPool.h"
 
 #include "raylib.h"
+#include "OrbitCamera.h"
+#include "InputController.h"
 
 void Game::Run()
 {
-	// Tell the window to use vsync and work on high DPI displays
 	SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
+	InitWindow(800, 600, "Orbit Camera");
 
-	// Create the window and OpenGL context
-	InitWindow(800, 600, "Hello Raylib");
+	OrbitCamera camera({ 0.0f, 2.0f / 2.0f, 0.0f }, 10.f, 90.f);
+	InputController cameraInput;
+	camera.SetZoomSpeed(10.f);
 
 	// game loop
 	while (!WindowShouldClose())		// run the loop until the user presses ESCAPE or presses the Close button on the window
 	{
-		// drawing
-		BeginDrawing();
+		// update
+		if (IsKeyPressed(KEY_R)) {
+			camera.Reset();
+		}
 
-		// Setup the back buffer for drawing (clear color and depth buffers)
+		camera.Update(cameraInput.Capture(), GetFrameTime());
+
+		BeginDrawing();
 		ClearBackground(BLACK);
 
-		// draw some text using the default font
-		DrawText("Hello Raylib", 200, 200, 20, WHITE);
+		BeginMode3D(camera.GetCamera());
+		DrawCube({ 0.0f, 2.f / 2.0f, 0.0f }, 2.f, 2.f, 2.f, RED);
+		DrawCubeWires({ 0.0f, 2.f / 2.0f, 0.0f }, 2.f, 2.f, 2.f, MAROON);
+		DrawGrid(20, 1.0f);
+		EndMode3D();
 
-		// end the frame and get ready for the next one  (display frame, poll input, etc...)
+		DrawText("Flèches : orbite | Z/S : zoom | R : reset", 10, 10, 20, WHITE);
+
 		EndDrawing();
 	}
 
-	// destroy the window and cleanup the OpenGL context
 	CloseWindow();
 }
