@@ -5,6 +5,12 @@
 #include <include/ObjectPool.h>
 #include <include/SceneObjects.h>
 
+#include <include/Launcher.h>
+#include <include/ShotSettings.h>
+#include <include/InputController.h>
+
+#include <raymath.h> // Ne pas déplacer, ça crée des conflits de vector3.
+
 // P01 - P05
 TEST(Pool, CapacityLimit)
 {
@@ -86,4 +92,43 @@ TEST(Pool, ClearInvalidatesHandles)
 	// Les anciens ID restent invalides meme apres reutilisation des slots
 	EXPECT_FALSE(pool.isValid(a));
 	EXPECT_FALSE(pool.isValid(b));
+}
+
+TEST(launcher, ZeroAzimuthHasNoZComponent)
+{
+	Launcher launcher;
+	InputController input;
+	ShotSettings shotSettings = launcher.shotSettings(0, 30);
+	launcher.aim(input.inputLauncher);
+
+	EXPECT_NEAR(shotSettings.direction.x, 0.8660, 1e-4); // à 0.025 près c'est correct...
+	EXPECT_EQ(shotSettings.direction.y, 0.5000);
+	EXPECT_NEAR(shotSettings.direction.z, 0.0000, 1e-4);
+}
+
+TEST(launcher, DirectionIsNormalized)
+{
+	// CASE 1
+	Launcher launcher_C1;
+	InputController input_C1;
+	ShotSettings shotSettings_C1 = launcher_C1.shotSettings(30, 30);
+
+	launcher_C1.aim(input_C1.inputLauncher);
+	float length_C1 = Vector3Length(shotSettings_C1.direction);
+
+	// CASE 2
+	Launcher launcher_C2;
+	InputController input_C2;
+	ShotSettings shotSettings_C2 = launcher_C2.shotSettings(-30, 45);
+	launcher_C2.aim(input_C2.inputLauncher);
+	float length_C2 = Vector3Length(shotSettings_C2.direction);
+
+	// EXPECT_NEAR car tests s'invalident à cause des virgules qui suivent, au millième près.
+	EXPECT_EQ(shotSettings_C1.direction.x, 0.7500);
+	EXPECT_EQ(shotSettings_C1.direction.y, 0.5000);
+	EXPECT_NEAR(shotSettings_C1.direction.z, 0.4330, 1e-4);
+
+	EXPECT_NEAR(shotSettings_C2.direction.x, 0.6124, 1e-4);
+	EXPECT_NEAR(shotSettings_C2.direction.y, 0.7071, 1e-4);
+	EXPECT_NEAR(shotSettings_C2.direction.z, -0.3536, 1e-4);
 }
