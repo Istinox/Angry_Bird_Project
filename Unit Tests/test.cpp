@@ -4,9 +4,14 @@
 
 #include <memory>
 #include <stdexcept>
+#include <cmath>
 
 #include <include/ObjectPool.h>
 #include <include/SceneObjects.h>
+
+#include <include/CameraManager.h>
+#include <include/ICameraController.h>
+#include <include/OrbitCamera.h>
 
 // P01 - P05
 TEST(Pool, CapacityLimit)
@@ -102,4 +107,37 @@ TEST(SceneObjects, EntitiesFactoryCreatesDerivedTypes)
 
 	ASSERT_NE(first, nullptr);
 	ASSERT_NE(second, nullptr);
+}
+
+// C01 - C05; CAM06 
+
+
+float Distance(Vector3 a, Vector3 b) {
+	const float dx = a.x - b.x;
+	const float dy = a.y - b.y;
+	const float dz = a.z - b.z;
+	return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+void ExpectVector(Vector3 actual, float x, float y, float z, float tolerence) {
+	EXPECT_NEAR(actual.x, x, tolerence);
+	EXPECT_NEAR(actual.y, y, tolerence);
+	EXPECT_NEAR(actual.z, z, tolerence);
+}
+
+TEST(Camera, TargetAndRadiusRemainStable)
+{
+	constexpr float PositionTolerance = 1e-3f;
+
+	OrbitCamera orbit({ 2.0f, 1.0f, 0.0f }, 10.0f, 90.0f);
+	const Vector3 target = { 2.0f, 1.0f, 0.0f };
+
+	orbit.SetYawPitch(0.0f, 20.0f);
+	ExpectVector(orbit.GetPosition(), 2.0f, 4.4202f, 9.3969f, PositionTolerance);
+	EXPECT_NEAR(Distance(orbit.GetPosition(), target), 10.0f, PositionTolerance);
+
+	orbit.SetYawPitch(90.0f, 30.0f);
+	ExpectVector(orbit.GetPosition(), 10.6603f, 6.0f, 0.0f, PositionTolerance);
+	ExpectVector(orbit.GetCamera().target, 2.0f, 1.0f, 0.0f, PositionTolerance);
+	EXPECT_NEAR(Distance(orbit.GetPosition(), target), 10.0f, PositionTolerance);
 }
