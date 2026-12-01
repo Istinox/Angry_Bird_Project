@@ -2,47 +2,44 @@
 #include "framework.h"
 
 #include "Game.h"
-#include <ObjectPool.h>
+#include "ObjectPool.h"
 
 #include "raylib.h"
+#include "OrbitCamera.h"
+#include "InputController.h"
 
 void Game::Run()
 {
-    // Initialization
-    //--------------------------------------------------------------------------------------
-    const int screenWidth = 800;
-    const int screenHeight = 450;
+	SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
+	InitWindow(800, 600, "Orbit Camera");
 
-    InitWindow(screenWidth, screenHeight, "Project Angry bird");
+	OrbitCamera camera({ 0.0f, 2.0f / 2.0f, 0.0f }, 10.f, 90.f);
+	InputController cameraInput;
+	camera.SetZoomSpeed(10.f);
 
-    // Define the camera to look into our 3d world
-    Camera camera = { 0 };
-    camera.position = Vector3{ 0.0f, 10.0f, 10.0f };
-    camera.target = Vector3{ 0.0f, 0.0f, 0.0f };
-    camera.up = Vector3{ 0.0f, 1.0f, 0.0f };
-    camera.fovy = 45.0f;
-    camera.projection = CAMERA_PERSPECTIVE;
+	// game loop
+	while (!WindowShouldClose())		// run the loop until the user presses ESCAPE or presses the Close button on the window
+	{
+		// update
+		if (IsKeyPressed(KEY_R)) {
+			camera.Reset();
+		}
 
-    Vector3 cubePosition = { 0.0f, 0.0f, 0.0f };
+		camera.Update(cameraInput.Capture(), GetFrameTime());
 
-    SetTargetFPS(60);
-    while (!WindowShouldClose()) 
-    {
-        BeginDrawing();
-        ClearBackground(RAYWHITE);
+		BeginDrawing();
+		ClearBackground(BLACK);
 
-        BeginMode3D(camera);
+		BeginMode3D(camera.GetCamera());
+		DrawCube({ 0.0f, 2.f / 2.0f, 0.0f }, 2.f, 2.f, 2.f, RED);
+		DrawCubeWires({ 0.0f, 2.f / 2.0f, 0.0f }, 2.f, 2.f, 2.f, MAROON);
+		DrawGrid(20, 1.0f);
+		EndMode3D();
 
-        DrawCube(cubePosition, 2.0f, 2.0f, 2.0f, RED);
-        DrawCubeWires(cubePosition, 2.0f, 2.0f, 2.0f, MAROON);
-        DrawGrid(10, 1.0f);
+		DrawText("Flèches : orbite | Z/S : zoom | R : reset", 10, 10, 20, WHITE);
 
-        EndMode3D();
+		EndDrawing();
+	}
 
-        DrawFPS(10, 10);
-
-        EndDrawing();
-    }
-
-    CloseWindow();
+	CloseWindow();
 }

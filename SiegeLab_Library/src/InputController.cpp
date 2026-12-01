@@ -1,4 +1,5 @@
 #include "InputController.h"
+#include <raylib.h>
 
 #include "raylib.h"
 
@@ -7,10 +8,10 @@ float InputController::readAxis(int negativeKey, int positiveKey)
 	float axisValue = 0.0f;
 	if (IsKeyDown(negativeKey)) axisValue -= 1.f;
 	if (IsKeyDown(positiveKey)) axisValue += 1.f;
-
+    
 	return axisValue;
 }
-
+    
 void InputController::capture()
 {
 	inputLauncher.yawAxis = readAxis(KEY_A, KEY_D);

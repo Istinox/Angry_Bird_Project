@@ -1,4 +1,5 @@
 #pragma once
+#include "InputSnapshot.h"
 
 class InputController
 {
