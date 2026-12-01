@@ -18,8 +18,9 @@ void GameController::fixedTick(float dt)
 {
 	m_machine.update(dt);
 	m_scene.flushRemovals();
-	if (m_context.rebuildRequested)
+	if (m_context.rebuildRequested) {
 		rebuildWorld();
+	}
 }
 
 void GameController::restart()
