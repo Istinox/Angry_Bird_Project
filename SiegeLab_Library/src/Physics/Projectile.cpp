@@ -16,8 +16,3 @@ void Projectile::registerPhysics(PhysicsWorld& world)
 {
 	world.registerSphere(getId(), getBody(), collisionSphere);
 }
-
-void Projectile::configurePhysics()
-{
-
-}

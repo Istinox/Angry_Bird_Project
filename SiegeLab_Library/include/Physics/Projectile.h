@@ -6,21 +6,21 @@ class Projectile : public GameEntity
 {
 private:
 	cyclone::CollisionSphere collisionSphere;
-
 public:
 	Projectile(EntityId id) : GameEntity(id) { collisionSphere.body = &getBody(); };
 	void fire(); // ShotSettings.
 	void draw() override;
 	void registerPhysics(PhysicsWorld& world) override;
-	virtual void configurePhysics() {};
+	virtual void configurePhysics(PhysicsWorld& physicsWorld) {};
 
 	cyclone::CollisionSphere getCollisionSphere() const { return collisionSphere; }
 };
 
 class StandardProjectile : Projectile {
+private:
 	cyclone::real mass = 1;
 	float radius = 0.28;
-
+public:
 	void configurePhysics() {
         cyclone::RigidBody rigidBody = getBody();
         cyclone::CollisionSphere sphere = getCollisionSphere();
@@ -40,9 +40,10 @@ class StandardProjectile : Projectile {
 };
 
 class HeavyProjectile : Projectile {
+private:
 	cyclone::real mass = 2;
 	float radius = 0.36;
-
+public:
     void configurePhysics() {
         cyclone::RigidBody rigidBody = getBody();
         cyclone::CollisionSphere sphere = getCollisionSphere();
