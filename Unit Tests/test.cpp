@@ -98,6 +98,8 @@ TEST(Pool, ClearInvalidatesHandles)
 	EXPECT_FALSE(pool.isValid(b));
 }
 
+// #######################################
+
 TEST(launcher, ZeroAzimuthHasNoZComponent)
 {
 	Launcher launcher;
@@ -132,13 +134,14 @@ TEST(launcher, DirectionIsNormalized)
 	EXPECT_EQ(shotSettings_C1.direction.y, 0.5000);
 	EXPECT_NEAR(shotSettings_C1.direction.z, 0.4330, 1e-4);
 
-	ASSERT_NE(first, nullptr);
-	ASSERT_NE(second, nullptr);
+	EXPECT_NEAR(shotSettings_C2.direction.x, 0.6124, 1e-4);
+	EXPECT_NEAR(shotSettings_C2.direction.y, 0.7071, 1e-4);
+	EXPECT_NEAR(shotSettings_C2.direction.z, -0.3536, 1e-4);
 }
 
+// #######################################
+
 // C01 - C05; CAM06 
-
-
 float Distance(Vector3 a, Vector3 b) {
 	const float dx = a.x - b.x;
 	const float dy = a.y - b.y;
@@ -167,8 +170,4 @@ TEST(Camera, TargetAndRadiusRemainStable)
 	ExpectVector(orbit.GetPosition(), 10.6603f, 6.0f, 0.0f, PositionTolerance);
 	ExpectVector(orbit.GetCamera().target, 2.0f, 1.0f, 0.0f, PositionTolerance);
 	EXPECT_NEAR(Distance(orbit.GetPosition(), target), 10.0f, PositionTolerance);
-}
-	EXPECT_NEAR(shotSettings_C2.direction.x, 0.6124, 1e-4);
-	EXPECT_NEAR(shotSettings_C2.direction.y, 0.7071, 1e-4);
-	EXPECT_NEAR(shotSettings_C2.direction.z, -0.3536, 1e-4);
 }

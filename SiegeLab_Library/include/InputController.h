@@ -13,7 +13,7 @@ public:
     };
 
 	float readAxis(int negativeKey, int positiveKey);
-	void capture();
+    InputSnapshot capture();
 
     InputLauncher inputLauncher;
 };
