@@ -1,0 +1,35 @@
+#include "Launcher.h"
+#include <raymath.h>
+
+Launcher::Launcher(Vector3 origin_) : origin(origin_)
+{
+}
+
+void Launcher::aim(const InputController::InputLauncher& input)
+{
+    azimuth = Clamp(azimuth + input.yawAxis * input.speedAxis, MIN_YAW, MAX_YAW);
+    elevation = Clamp(elevation + input.pitchAxis * input.speedAxis, MIN_PITCH, MAX_PITCH);
+    speed = Clamp(speed + input.speedAxis * input.speedAxis, MIN_SPEED, MAX_SPEED);
+
+    if (input.selectTypeStandard) {
+        projectileKind = ProjectileKind::TypeStandard;
+    }
+    else if (input.selectTypeHeavy) {
+        projectileKind = ProjectileKind::TypeHeavy;
+    }
+}
+
+ShotSettings Launcher::shotSettings(float azimuth, float elevation) const
+{
+    Vector3 direction{ 1.0f, 0.0f, 0.0f };
+    direction = Vector3Transform(direction, MatrixRotateZ(elevation * DEG2RAD));
+    direction = Vector3Transform(direction, MatrixRotateY(-azimuth * DEG2RAD));
+
+    ShotSettings settings
+    {
+        .direction = Vector3Normalize(direction),
+        .projectileKind = projectileKind
+    };
+
+    return settings;
+}

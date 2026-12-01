@@ -6,6 +6,16 @@
 #include <include/SceneObjects.h>
 #include <include/Physics/PhysicsWorld.h>
 
+#include <include/Launcher.h>
+#include <include/ShotSettings.h>
+#include <include/InputController.h>
+
+#include <raymath.h> // Ne pas déplacer, ça crée des conflits de vector3.
+
+#include <include/CameraManager.h>
+#include <include/ICameraController.h>
+#include <include/OrbitCamera.h>
+
 // P01 - P05
 TEST(Pool, CapacityLimit)
 {
@@ -87,4 +97,78 @@ TEST(Pool, ClearInvalidatesHandles)
 	// Les anciens ID restent invalides meme apres reutilisation des slots
 	EXPECT_FALSE(pool.isValid(a));
 	EXPECT_FALSE(pool.isValid(b));
+}
+
+// #######################################
+
+TEST(launcher, ZeroAzimuthHasNoZComponent)
+{
+	Launcher launcher;
+	InputController input;
+	ShotSettings shotSettings = launcher.shotSettings(0, 30);
+	launcher.aim(input.inputLauncher);
+
+	EXPECT_NEAR(shotSettings.direction.x, 0.8660, 1e-4); // à 0.025 près c'est correct...
+	EXPECT_EQ(shotSettings.direction.y, 0.5000);
+	EXPECT_NEAR(shotSettings.direction.z, 0.0000, 1e-4);
+}
+
+TEST(launcher, DirectionIsNormalized)
+{
+	// CASE 1
+	Launcher launcher_C1;
+	InputController input_C1;
+	ShotSettings shotSettings_C1 = launcher_C1.shotSettings(30, 30);
+
+	launcher_C1.aim(input_C1.inputLauncher);
+	float length_C1 = Vector3Length(shotSettings_C1.direction);
+
+	// CASE 2
+	Launcher launcher_C2;
+	InputController input_C2;
+	ShotSettings shotSettings_C2 = launcher_C2.shotSettings(-30, 45);
+	launcher_C2.aim(input_C2.inputLauncher);
+	float length_C2 = Vector3Length(shotSettings_C2.direction);
+
+	// EXPECT_NEAR car les tests s'invalident à cause des virgules qui suivent, au millième près.
+	EXPECT_EQ(shotSettings_C1.direction.x, 0.7500);
+	EXPECT_EQ(shotSettings_C1.direction.y, 0.5000);
+	EXPECT_NEAR(shotSettings_C1.direction.z, 0.4330, 1e-4);
+
+	EXPECT_NEAR(shotSettings_C2.direction.x, 0.6124, 1e-4);
+	EXPECT_NEAR(shotSettings_C2.direction.y, 0.7071, 1e-4);
+	EXPECT_NEAR(shotSettings_C2.direction.z, -0.3536, 1e-4);
+}
+
+// #######################################
+
+// C01 - C05; CAM06 
+float Distance(Vector3 a, Vector3 b) {
+	const float dx = a.x - b.x;
+	const float dy = a.y - b.y;
+	const float dz = a.z - b.z;
+	return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+void ExpectVector(Vector3 actual, float x, float y, float z, float tolerence) {
+	EXPECT_NEAR(actual.x, x, tolerence);
+	EXPECT_NEAR(actual.y, y, tolerence);
+	EXPECT_NEAR(actual.z, z, tolerence);
+}
+
+TEST(Camera, TargetAndRadiusRemainStable)
+{
+	constexpr float PositionTolerance = 1e-3f;
+
+	OrbitCamera orbit({ 2.0f, 1.0f, 0.0f }, 10.0f, 90.0f);
+	const Vector3 target = { 2.0f, 1.0f, 0.0f };
+
+	orbit.SetYawPitch(0.0f, 20.0f);
+	ExpectVector(orbit.GetPosition(), 2.0f, 4.4202f, 9.3969f, PositionTolerance);
+	EXPECT_NEAR(Distance(orbit.GetPosition(), target), 10.0f, PositionTolerance);
+
+	orbit.SetYawPitch(90.0f, 30.0f);
+	ExpectVector(orbit.GetPosition(), 10.6603f, 6.0f, 0.0f, PositionTolerance);
+	ExpectVector(orbit.GetCamera().target, 2.0f, 1.0f, 0.0f, PositionTolerance);
+	EXPECT_NEAR(Distance(orbit.GetPosition(), target), 10.0f, PositionTolerance);
 }

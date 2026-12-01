@@ -154,27 +154,43 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\Physics\HeavyProjectile.h" />
+    <ClInclude Include="include\CameraManager.h" />
     <ClInclude Include="include\EntityId.h" />
     <ClInclude Include="include\framework.h" />
+    <ClInclude Include="include\FreeCamera.h" />
     <ClInclude Include="include\Game.h" />
     <ClInclude Include="include\GameEntity.h" />
+    <ClInclude Include="include\ICameraController.h" />
+    <ClInclude Include="include\InputController.h" />
+    <ClInclude Include="include\InputSnapshot.h" />
     <ClInclude Include="include\ObjectPool.h" />
+    <ClInclude Include="include\OrbitCamera.h" />
     <ClInclude Include="include\pch.h" />
     <ClInclude Include="include\SceneObjects.h" />
     <ClInclude Include="include\Physics\PhysicsWorld.h" />
     <ClInclude Include="include\Physics\PhysicsRegistration.h" />
     <ClInclude Include="include\Physics\Projectile.h" />
     <ClInclude Include="include\Physics\StandardProjectile.h" />
+    <ClInclude Include="include\Launcher.h" />
+    <ClInclude Include="include\ShotSettings.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\CameraManager.cpp" />
+    <ClCompile Include="src\InputController.cpp" />
+    <ClCompile Include="src\ShotSettings.cpp" />
+    <ClCompile Include="src\Launcher.cpp" />
     <ClCompile Include="src\Physics\HeavyProjectile.cpp" />
     <ClCompile Include="src\Physics\Projectile.cpp" />
     <ClCompile Include="src\Physics\PhysicsRegistration.cpp" />
     <ClCompile Include="src\Physics\PhysicsWorld.cpp" />
     <ClCompile Include="src\EntityId.cpp" />
+    <ClCompile Include="src\FreeCamera.cpp" />
     <ClCompile Include="src\Game.cpp" />
     <ClCompile Include="src\GameEntity.cpp" />
+    <ClCompile Include="src\ICameraController.cpp" />
+    <ClCompile Include="src\InputSnapshot.cpp" />
     <ClCompile Include="src\ObjectPool.cpp" />
+    <ClCompile Include="src\OrbitCamera.cpp" />
     <ClCompile Include="src\pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
