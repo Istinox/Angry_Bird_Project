@@ -129,7 +129,7 @@ TEST(launcher, DirectionIsNormalized)
 	launcher_C2.aim(input_C2.inputLauncher);
 	float length_C2 = Vector3Length(shotSettings_C2.direction);
 
-	// EXPECT_NEAR car tests s'invalident à cause des virgules qui suivent, au millième près.
+	// EXPECT_NEAR car les tests s'invalident à cause des virgules qui suivent, au millième près.
 	EXPECT_EQ(shotSettings_C1.direction.x, 0.7500);
 	EXPECT_EQ(shotSettings_C1.direction.y, 0.5000);
 	EXPECT_NEAR(shotSettings_C1.direction.z, 0.4330, 1e-4);

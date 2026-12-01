@@ -18,11 +18,11 @@ private:
 	float speed = 0.0f;
 	ProjectileKind projectileKind{ ProjectileKind::TypeStandard };
 
-	const float MIN_YAW   = -30.f;
-	const float MAX_YAW   = 30.f;
-	const float MIN_PITCH = 5.f;
-	const float MAX_PITCH = 55.f;
-	const float MIN_SPEED = 8.f;
-	const float MAX_SPEED = 22.f;
+	static constexpr float MIN_YAW	 = -30.f;
+	static constexpr float MAX_YAW   = 30.f;
+	static constexpr float MIN_PITCH = 5.f;
+	static constexpr float MAX_PITCH = 55.f;
+	static constexpr float MIN_SPEED = 8.f;
+	static constexpr float MAX_SPEED = 22.f;
 };
 
