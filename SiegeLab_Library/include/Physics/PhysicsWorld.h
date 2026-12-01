@@ -1,5 +1,4 @@
 #pragma once
-#include <array>
 #include <vector>
 
 #include <cyclone/body.h>
@@ -33,7 +32,7 @@ private:
 
 	std::vector<PhysicsRegistration> physicsRegistrations;
 	std::vector<cyclone::CollisionPlane*> collisionPlanes;
-	std::array<cyclone::Contact, MaxContacts> contacts{};
+	std::vector<cyclone::Contact> contacts = std::vector<cyclone::Contact>(MaxContacts);
 	cyclone::ContactResolver contactResolver{ 1u }; // 1u = 1 unsigned
 	bool detectionComplete = true;
 };
