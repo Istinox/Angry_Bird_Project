@@ -1,15 +1,13 @@
 #pragma once
-#include "EntityId.h"
-#include <cyclone/body.h>
-#include <cyclone/collide_fine.h> // cyclone::CollisionPrimitive
+#include <cyclone/collide_fine.h>
+#include "../EntityId.h"
 
-using namespace cyclone;
+enum class ColliderType { Sphere, Box };
 
 struct PhysicsRegistration
 {
-public:
-	EntityId id								  = {};
-	cyclone::RigidBody* bodyPtr				  = nullptr;
+	EntityId id{};
+	cyclone::RigidBody* bodyPtr = nullptr;
 	cyclone::CollisionPrimitive* collisionPtr = nullptr;
+	ColliderType type = ColliderType::Sphere;
 };
-

@@ -1,12 +1,12 @@
 #pragma once
-#include "../EntityId.h"
-
+#include <array>
 #include <vector>
 
 #include <cyclone/body.h>
 #include <cyclone/collide_fine.h> // cyclone::CollisionSphere
 #include <cyclone/contacts.h>
 
+#include "../EntityId.h"
 #include "PhysicsRegistration.h"
 
 class PhysicsWorld
@@ -18,10 +18,22 @@ public:
 	void step(double deltaTime);
 	void unregisterObject(EntityId id);
 
-	// Vérifie si la masse inversé est strictement positif / existante.
-	bool isRigidBodyValid(RigidBody* rigidBody) const;
+	// Vérifie si la masse inverse est strictement positive (corps mobile).
+	bool isRigidBodyValid(const cyclone::RigidBody* rigidBody) const;
+
+	// false si le buffer de contacts a été rempli avant d'avoir testé toutes les paires
+	bool isDetectionComplete() const { return detectionComplete; }
 
 private:
-	std::vector<PhysicsRegistration> physicsRegistrations = {};
-	std::vector<cyclone::CollisionPlane*> collisionPlanes = {};
+	static constexpr unsigned int MaxContacts = 256;
+
+	void store(const PhysicsRegistration& registration);
+	void refreshColliders();
+	void detectContacts(cyclone::CollisionData& data);
+
+	std::vector<PhysicsRegistration> physicsRegistrations;
+	std::vector<cyclone::CollisionPlane*> collisionPlanes;
+	std::array<cyclone::Contact, MaxContacts> contacts{};
+	cyclone::ContactResolver contactResolver{ 1u }; // 1u = 1 unsigned
+	bool detectionComplete = true;
 };
