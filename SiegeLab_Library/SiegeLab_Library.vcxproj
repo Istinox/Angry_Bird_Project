@@ -153,6 +153,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="include\Physics\HeavyProjectile.h" />
     <ClInclude Include="include\EntityId.h" />
     <ClInclude Include="include\framework.h" />
     <ClInclude Include="include\Game.h" />
@@ -166,6 +167,7 @@
     <ClInclude Include="include\Physics\StandardProjectile.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\Physics\HeavyProjectile.cpp" />
     <ClCompile Include="src\Physics\Projectile.cpp" />
     <ClCompile Include="src\Physics\PhysicsRegistration.cpp" />
     <ClCompile Include="src\Physics\PhysicsWorld.cpp" />

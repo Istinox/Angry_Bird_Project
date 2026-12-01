@@ -8,6 +8,7 @@ void StandardProjectile::configurePhysics()
 	cyclone::RigidBody& body = getBody();
 	cyclone::CollisionSphere sphere = getCollisionSphere();
 
+	sphere.body = &body;
 	body.setMass(mass);
 	sphere.radius = radius;
 
