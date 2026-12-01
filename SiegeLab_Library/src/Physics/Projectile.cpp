@@ -8,7 +8,8 @@ void Projectile::fire()
 
 void Projectile::draw()
 {
-	
+	Vector3 center = { }; // le centre de la sphère
+	DrawSphere(center, 0.28, { 255, 0, 0, 0 });
 }
 
 void Projectile::registerPhysics(PhysicsWorld& world)
@@ -18,4 +19,5 @@ void Projectile::registerPhysics(PhysicsWorld& world)
 
 void Projectile::configurePhysics()
 {
+
 }

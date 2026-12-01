@@ -7,19 +7,56 @@ class Projectile : public GameEntity
 private:
 	cyclone::CollisionSphere collisionSphere;
 
-	//struct HeavyProjectile {
-	//	float mass = 2.0f;
-	//	float radius = 0.36f;
-	//	void configurePhysics();
-	//};
-
 public:
 	Projectile(EntityId id) : GameEntity(id) { collisionSphere.body = &getBody(); };
 	void fire(); // ShotSettings.
 	void draw() override;
 	void registerPhysics(PhysicsWorld& world) override;
-	virtual void configurePhysics() = 0;
+	virtual void configurePhysics() {};
 
 	cyclone::CollisionSphere getCollisionSphere() const { return collisionSphere; }
 };
 
+class StandardProjectile : Projectile {
+	cyclone::real mass = 1;
+	float radius = 0.28;
+
+	void configurePhysics() {
+        cyclone::RigidBody rigidBody = getBody();
+        cyclone::CollisionSphere sphere = getCollisionSphere();
+
+        rigidBody.setMass(mass);
+        const cyclone::real i = static_cast<cyclone::real>(0.4) * mass * radius * radius;
+        cyclone::Matrix3 inertia;
+        inertia.setInertiaTensorCoeffs(i, i, i);
+        rigidBody.setInertiaTensor(inertia);
+        rigidBody.setDamping(0.99f, 0.8f);
+        sphere.body = &rigidBody;
+        sphere.radius = radius;
+
+        rigidBody.calculateDerivedData();
+        sphere.calculateInternals();
+    }
+};
+
+class HeavyProjectile : Projectile {
+	cyclone::real mass = 2;
+	float radius = 0.36;
+
+    void configurePhysics() {
+        cyclone::RigidBody rigidBody = getBody();
+        cyclone::CollisionSphere sphere = getCollisionSphere();
+
+        rigidBody.setMass(mass);
+        const cyclone::real i = static_cast<cyclone::real>(0.4) * mass * radius * radius;
+        cyclone::Matrix3 inertia;
+        inertia.setInertiaTensorCoeffs(i, i, i);
+        rigidBody.setInertiaTensor(inertia);
+        rigidBody.setDamping(0.99f, 0.8f);
+        sphere.body = &rigidBody;
+        sphere.radius = radius;
+
+        rigidBody.calculateDerivedData();
+        sphere.calculateInternals();
+    }
+};
