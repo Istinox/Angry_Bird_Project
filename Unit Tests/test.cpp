@@ -15,6 +15,19 @@
 #include <include/ICameraController.h>
 #include <include/OrbitCamera.h>
 
+float Distance(Vector3 a, Vector3 b) {
+	const float dx = a.x - b.x;
+	const float dy = a.y - b.y;
+	const float dz = a.z - b.z;
+	return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+void ExpectVector(Vector3 actual, float x, float y, float z, float tolerence) {
+	EXPECT_NEAR(actual.x, x, tolerence);
+	EXPECT_NEAR(actual.y, y, tolerence);
+	EXPECT_NEAR(actual.z, z, tolerence);
+}
+
 // P01 - P05
 TEST(Pool, CapacityLimit)
 {
@@ -130,13 +143,8 @@ TEST(launcher, DirectionIsNormalized)
 	float length_C2 = Vector3Length(shotSettings_C2.direction);
 
 	// EXPECT_NEAR car les tests s'invalident à cause des virgules qui suivent, au millième près.
-	EXPECT_EQ(shotSettings_C1.direction.x, 0.7500);
-	EXPECT_EQ(shotSettings_C1.direction.y, 0.5000);
-	EXPECT_NEAR(shotSettings_C1.direction.z, 0.4330, 1e-4);
-
-	EXPECT_NEAR(shotSettings_C2.direction.x, 0.6124, 1e-4);
-	EXPECT_NEAR(shotSettings_C2.direction.y, 0.7071, 1e-4);
-	EXPECT_NEAR(shotSettings_C2.direction.z, -0.3536, 1e-4);
+	ExpectVector(shotSettings_C1.direction, 0.7500, 0.5000, 0.4330, 1e-4);
+	ExpectVector(shotSettings_C2.direction, 0.6124, 0.7071, -0.3536, 1e-4);
 }
 
 TEST(launcher, ParametersAreClamped)
@@ -161,16 +169,12 @@ TEST(launcher, AimIsIndependentFromCamera)
 	orbit.SetYawPitch(0, 0);
 	launcher.aim(input.inputLauncher);
 
-	EXPECT_NEAR(shotSettings.direction.x, 0.8138f, 1e-4);
-	EXPECT_NEAR(shotSettings.direction.y, 0.5000f, 1e-4);
-	EXPECT_NEAR(shotSettings.direction.z, 0.2962f, 1e-4);
+	ExpectVector(shotSettings.direction, 0.8138f, 0.5000f, 0.2962f, 1e-4);
 
 	orbit.SetYaw(120);
 	launcher.aim(input.inputLauncher);
 
-	EXPECT_NEAR(shotSettings.direction.x, 0.8138f, 1e-4);
-	EXPECT_NEAR(shotSettings.direction.y, 0.5000f, 1e-4);
-	EXPECT_NEAR(shotSettings.direction.z, 0.2962f, 1e-4);
+	ExpectVector(shotSettings.direction, 0.8138f, 0.5000f, 0.2962f, 1e-4);
 }
 
 TEST(launcher, SelectsConcreteProjectileKind)
@@ -181,19 +185,6 @@ TEST(launcher, SelectsConcreteProjectileKind)
 // #######################################
 
 // C01 - C05; CAM06 
-float Distance(Vector3 a, Vector3 b) {
-	const float dx = a.x - b.x;
-	const float dy = a.y - b.y;
-	const float dz = a.z - b.z;
-	return std::sqrt(dx * dx + dy * dy + dz * dz);
-}
-
-void ExpectVector(Vector3 actual, float x, float y, float z, float tolerence) {
-	EXPECT_NEAR(actual.x, x, tolerence);
-	EXPECT_NEAR(actual.y, y, tolerence);
-	EXPECT_NEAR(actual.z, z, tolerence);
-}
-
 TEST(Camera, TargetAndRadiusRemainStable)
 {
 	constexpr float PositionTolerance = 1e-3f;
