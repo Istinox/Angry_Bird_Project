@@ -16,6 +16,10 @@
 #include <include/ICameraController.h>
 #include <include/OrbitCamera.h>
 #include <include/FreeCamera.h>
+#include <include/TrajectoryPredictor.h>
+
+#include <vector>
+#include <cyclone/body.h>
 
 float Distance(Vector3 a, Vector3 b) {
 	const float dx = a.x - b.x;
@@ -61,6 +65,15 @@ void FireAllRounds(GameController& game) {
 
 StateId CurrentState(GameController& game) {
 	return game.machine().currentState();
+}
+
+ShotSettings MakeShot(Vector3 origin, Vector3 velocity) {
+	const float speed = Vector3Length(velocity);
+	ShotSettings shot;
+	shot.origin = origin;
+	shot.speed = speed;
+	shot.direction = Vector3Scale(velocity, 1.0f / speed);
+	return shot;
 }
 
 // C01 - C05; CAM06 
@@ -476,4 +489,73 @@ TEST(GameState, SettlingTimeoutPreventsSoftlock) {
 	const auto& log = game.machine().lifecycleLog();
 	EXPECT_EQ(std::count(log.begin(), log.end(), entered), 1);
 	EXPECT_EQ(log.size(), 2u);
+}
+
+TEST(Trajectory, StartsAtLauncher) {
+	TrajectoryPredictor predictor;
+	GhostProfile profile;
+	profile.radius = 0.20f;
+
+	const TrajectoryResult result = predictor.predictUntilFirstContact(
+		MakeShot({ -8.0f, 1.0f, 0.0f }, { 10.0f, 5.0f, 0.0f }), profile, {});
+
+	ASSERT_FALSE(result.points.empty());
+	ExpectVector(result.points.front(), -8.0f, 1.0f, 0.0f, 1e-4f);
+}
+
+TEST(Trajectory, StopsAtFirstGroundContact) {
+	TrajectoryPredictor predictor(kStep, 120);
+	GhostProfile profile;
+	profile.radius = 0.50f;
+	profile.gravity = { 0.0f, 0.0f, 0.0f };
+
+	const TrajectoryResult result = predictor.predictUntilFirstContact(
+		MakeShot({ 0.0f, 1.51f, 0.0f }, { 0.0f, -1.0f, 0.0f }), profile, {});
+
+	EXPECT_EQ(result.hitKind, GhostHitKind::Ground);
+	EXPECT_EQ(result.hitStep, 61);
+	EXPECT_EQ(result.points.size(), 62u);
+	EXPECT_NEAR(result.points.back().y, 0.4933f, 0.005f);
+	EXPECT_NEAR(result.contactPoint.y, 0.0f, 0.01f);
+}
+
+TEST(Trajectory, DoesNotModifyPhysicsState) {
+	cyclone::RigidBody witness;
+	witness.setPosition(-8.0, 1.0, 0.0);
+	witness.setVelocity(12.0, 5.0, 0.0);
+
+	TrajectoryPredictor predictor(kStep, 20);
+	const TrajectoryResult result = predictor.predictUntilFirstContact(
+		MakeShot({ -8.0f, 1.0f, 0.0f }, { 12.0f, 5.0f, 0.0f }));
+
+	EXPECT_EQ(result.points.size(), 21u);
+	EXPECT_EQ(result.hitKind, GhostHitKind::None);
+	EXPECT_NEAR(witness.getPosition().x, -8.0, 1e-4);
+	EXPECT_NEAR(witness.getPosition().y, 1.0, 1e-4);
+	EXPECT_NEAR(witness.getPosition().z, 0.0, 1e-4);
+	EXPECT_NEAR(witness.getVelocity().x, 12.0, 1e-4);
+	EXPECT_NEAR(witness.getVelocity().y, 5.0, 1e-4);
+	EXPECT_NEAR(witness.getVelocity().z, 0.0, 1e-4);
+}
+
+TEST(Trajectory, StopsAtNearestObstacle) {
+	TrajectoryPredictor predictor;
+	GhostProfile profile;
+	profile.radius = 0.20f;
+	profile.gravity = { 0.0f, 0.0f, 0.0f };
+
+	ObstacleSnapshot box;
+	box.center = { 0.0f, 1.0f, 0.0f };
+	box.halfSize = { 0.25f, 0.25f, 0.25f };
+	const std::vector<ObstacleSnapshot> obstacles{ box };
+
+	const TrajectoryResult result = predictor.predictUntilFirstContact(
+		MakeShot({ -2.03f, 1.0f, 0.0f }, { 3.0f, 0.0f, 0.0f }), profile,
+		obstacles);
+
+	EXPECT_EQ(result.hitKind, GhostHitKind::Obstacle);
+	EXPECT_EQ(result.hitObstacleIndex, 0);
+	EXPECT_EQ(result.hitStep, 32);
+	EXPECT_LE(result.points.size(), 33u);
+	EXPECT_NEAR(result.points.back().x, -0.43f, 0.005f);
 }
