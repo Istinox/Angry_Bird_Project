@@ -20,39 +20,41 @@ class SceneObjects
 public:
 	template<GameEntityType T, typename... Args>
 		requires std::constructible_from<T, Args...> // Vérifie si la sous-classe T est constructible avec les arguments Args données.
-	EntityId createEntity(Args&&... args) {
+	EntityId CreateEntity(Args&&... args) {
 		return objectPool.template create<T>(std::forward<Args>(args)...); // "&&" = référence universelle.
 	}
 
-	GameEntity* get(EntityId id);
-	const GameEntity* get(EntityId id) const;
-	void flushRemovals();
-	void markForRemovals(EntityId id) { pendingRemovals.push_back(id); }
+	GameEntity* Get(EntityId id);
+	const GameEntity* Get(EntityId id) const;
+	void FlushRemovals();
+	void MarkForRemovals(EntityId id) { m_pendingRemovals.push_back(id); }
+
+	PhysicsWorld GetPhysicWorld() { return m_physicWorld; }
 
 private:
-	ObjectPool<GameEntity, MaxEntities> objectPool;
-	PhysicsWorld physicWorld;
-	std::vector<EntityId> pendingRemovals;
+	ObjectPool<GameEntity, MaxEntities> m_objectPool;
+	PhysicsWorld m_physicWorld;
+	std::vector<EntityId> m_pendingRemovals;
 };
 
 template<std::size_t MaxEntities>
-inline const GameEntity* SceneObjects<MaxEntities>::get(EntityId id) const
+inline const GameEntity* SceneObjects<MaxEntities>::Get(EntityId id) const
 {
-	return objectPool.get(id);
+	return m_objectPool.get(id);
 }
 
 template<std::size_t MaxEntities>
-inline GameEntity* SceneObjects<MaxEntities>::get(EntityId id)
+inline GameEntity* SceneObjects<MaxEntities>::Get(EntityId id)
 {
-	return objectPool.get(id);
+	return m_objectPool.get(id);
 }
 
 template<std::size_t MaxEntities>
-inline void SceneObjects<MaxEntities>::flushRemovals()
+inline void SceneObjects<MaxEntities>::FlushRemovals()
 {
-	for (EntityId id : pendingRemovals) {
-		objectPool.destroy(id);
+	for (EntityId id : m_pendingRemovals) {
+		m_objectPool.destroy(id);
 	}
 
-	pendingRemovals.clear();
+	m_pendingRemovals.clear();
 }

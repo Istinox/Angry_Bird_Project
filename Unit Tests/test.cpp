@@ -172,3 +172,36 @@ TEST(Camera, TargetAndRadiusRemainStable)
 	ExpectVector(orbit.GetCamera().target, 2.0f, 1.0f, 0.0f, PositionTolerance);
 	EXPECT_NEAR(Distance(orbit.GetPosition(), target), 10.0f, PositionTolerance);
 }
+
+TEST(PhysicWorld, RegisterBorrowsObject) {
+	ObjectPool<int, 1> pool;
+	SceneObjects<1> sceneObject;
+	PhysicsWorld physicWorld = sceneObject.GetPhysicWorld();
+	EntityId id = pool.create();
+	cyclone::RigidBody* rigidbody;
+
+	// physicWorld.registerBox(id, *rigidbody, )
+}
+
+TEST(PhysicWorld, StepUsesCyclone) {
+	PhysicsWorld physicWorld;
+
+	physicWorld.step(1.f/60.f);
+
+}
+
+TEST(PhysicWorld, RegisteredColliderIsUsed) {
+
+}
+
+TEST(PhysicWorld, NoDoubleIntegrationAfterMerge) {
+
+}
+
+TEST(PhysicWorld, UnregisterBeforeDeletion) {
+
+}
+
+TEST(PhysicWorld, ContactBufferNeverOverflows) {
+
+}
