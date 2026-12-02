@@ -12,7 +12,7 @@ InputSnapshot InputController::Capture() const {
     
     snapshot.orbitYawAxis = KeyAxis(KEY_RIGHT, KEY_LEFT);
     snapshot.orbitPitchAxis = KeyAxis(KEY_UP, KEY_DOWN);
-    snapshot.zoomAxis = KeyAxis(KEY_PAGE_UP, KEY_PAGE_DOWN);
+    snapshot.zoomAxis = KeyAxis(KEY_Z, KEY_S);
     snapshot.moveForwardAxis = KeyAxis(KEY_I, KEY_K);
     snapshot.moveRightAxis = KeyAxis(KEY_L, KEY_J);
     snapshot.moveUpAxis = KeyAxis(KEY_O, KEY_U);

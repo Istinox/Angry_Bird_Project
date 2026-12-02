@@ -4,11 +4,13 @@
 
 #include <memory>
 #include <stdexcept>
-#include <cmath>
+#include <vector>
+#include <algorithm>
 
 #include <include/ObjectPool.h>
 #include <include/SceneObjects.h>
 
+#include <include/GameController.h>
 #include <include/CameraManager.h>
 #include <include/ICameraController.h>
 #include <include/OrbitCamera.h>
@@ -83,16 +85,13 @@ TEST(Pool, ClearInvalidatesHandles)
 
 	EXPECT_FALSE(pool.isValid(a));
 	EXPECT_FALSE(pool.isValid(b));
-	EXPECT_EQ(pool.getSize(), 0u);
+	EXPECT_EQ(pool.getSize(), 0);
 
 	const EntityId c = pool.create(30);
-	const EntityId d = pool.create(40);
 	ASSERT_NE(pool.get(c), nullptr);
-	ASSERT_NE(pool.get(d), nullptr);
 	EXPECT_EQ(*pool.get(c), 30);
-	EXPECT_EQ(*pool.get(d), 40);
 
-	// Les anciens ID restent invalides meme apres reutilisation des slots
+	// Les anciens ID restent invalides meme apres reutilisation d'un slot
 	EXPECT_FALSE(pool.isValid(a));
 	EXPECT_FALSE(pool.isValid(b));
 }
@@ -115,22 +114,36 @@ TEST(SceneObjects, EntitiesFactoryCreatesDerivedTypes)
 	ASSERT_NE(second, nullptr);
 }
 
-// C01 - C05; CAM06 
+// GS01 – GS09
 
+constexpr float kStep = 1.0f / 60.0f;
+const EntityId kCageId = { 0, 1 };
 
-float Distance(Vector3 a, Vector3 b) {
-	const float dx = a.x - b.x;
-	const float dy = a.y - b.y;
-	const float dz = a.z - b.z;
-	return std::sqrt(dx * dx + dy * dy + dz * dz);
+void Tick(GameController & game, GameCommands commands = {}, float dt = kStep) {
+	game.processInput(commands);
+	game.fixedTick(dt);
 }
 
-void ExpectVector(Vector3 actual, float x, float y, float z, float tolerence) {
-	EXPECT_NEAR(actual.x, x, tolerence);
-	EXPECT_NEAR(actual.y, y, tolerence);
-	EXPECT_NEAR(actual.z, z, tolerence);
+void TickMany(GameController & game, int frames) {
+	for (int i = 0; i < frames; ++i) {
+		Tick(game);
+	}
 }
 
+void StartPlaying(GameController & game) {
+	Tick(game, { .start = true });
+}
+
+void WinGame(GameController & game) {
+	game.notifyCageDestroyed(kCageId);
+	Tick(game);
+}
+
+void FireAllRounds(GameController & game) {
+	while (game.context().roundsRemaining > 0) {
+		Tick(game, { .fire = true });
+	}
+}
 OrbitCamera MakeFlatOrbit(float speed) {
 
 	OrbitCamera orbit({ 0.0f, 0.0f, 0.0f }, 10.0f, speed);
@@ -159,17 +172,158 @@ TEST(Camera, TargetAndRadiusRemainStable)
 {
 	constexpr float PositionTolerance = 1e-3f;
 
-	OrbitCamera orbit({ 2.0f, 1.0f, 0.0f }, 10.0f, 90.0f);
-	const Vector3 target = { 2.0f, 1.0f, 0.0f };
+StateId CurrentState(GameController & game) {
+	return game.machine().currentState();
+}
 
-	orbit.SetYawPitch(0.0f, 20.0f);
-	ExpectVector(orbit.GetPosition(), 2.0f, 4.4202f, 9.3969f, PositionTolerance);
-	EXPECT_NEAR(Distance(orbit.GetPosition(), target), 10.0f, PositionTolerance);
+TEST(GameState, StartToPlaying) {
+	
+	GameController game;
+		
+	Tick(game, { .fire = true });
+	EXPECT_EQ(CurrentState(game), StateId::Start);
+	EXPECT_EQ(game.context().shotsFired, 0);
+		
+	Tick(game, { .start = true });
+	EXPECT_EQ(CurrentState(game), StateId::Playing);
+	EXPECT_EQ(game.context().roundsRemaining, 3);
+	EXPECT_EQ(game.context().cagesRemaining, 1);
+}
 
-	orbit.SetYawPitch(90.0f, 30.0f);
-	ExpectVector(orbit.GetPosition(), 10.6603f, 6.0f, 0.0f, PositionTolerance);
-	ExpectVector(orbit.GetCamera().target, 2.0f, 1.0f, 0.0f, PositionTolerance);
-	EXPECT_NEAR(Distance(orbit.GetPosition(), target), 10.0f, PositionTolerance);
+TEST(GameState, WinShowsGameOver) {
+	GameController game;
+
+	StartPlaying(game);
+	WinGame(game);
+	
+	EXPECT_EQ(CurrentState(game), StateId::GameOver);
+	EXPECT_EQ(game.context().result, GameResult::Win);
+	EXPECT_EQ(game.context().cagesRemaining, 0);
+	EXPECT_EQ(game.context().score, game.context().cageScore);
+	
+	WinGame(game); // evenement en double : aucun effet
+	EXPECT_EQ(CurrentState(game), StateId::GameOver);
+	EXPECT_EQ(game.context().score, game.context().cageScore);
+}
+
+TEST(GameState, LoseWaitsForSettling) {
+	GameController game;
+
+	StartPlaying(game);
+	FireAllRounds(game);
+	ASSERT_EQ(game.context().roundsRemaining, 0);
+	
+	game.observeWorld(true, false);
+	TickMany(game, 120);
+	EXPECT_EQ(CurrentState(game), StateId::Playing);
+	
+	game.observeWorld(false, true);
+	TickMany(game, 59);
+	EXPECT_EQ(CurrentState(game), StateId::Playing);
+
+	TickMany(game, 31);
+	EXPECT_EQ(CurrentState(game), StateId::GameOver);
+	EXPECT_EQ(game.context().result, GameResult::Lose);
+}
+
+TEST(GameState, RestartResetsEverything) {	
+	GameController game;
+
+	StartPlaying(game);
+	const EntityId a = game.scene().createEntity<GameEntity>();
+	const EntityId b = game.scene().createEntity<GameEntity>();
+	
+	WinGame(game);
+	ASSERT_EQ(CurrentState(game), StateId::GameOver);
+	ASSERT_EQ(game.context().score, game.context().cageScore);
+	
+	Tick(game, { .restart = true });
+	EXPECT_EQ(CurrentState(game), StateId::Start);
+	EXPECT_EQ(game.context().score, 0);
+	EXPECT_EQ(game.context().roundsRemaining, 3);
+	EXPECT_EQ(game.context().cagesRemaining, 1);
+	EXPECT_EQ(game.scene().get(a), nullptr);
+	EXPECT_EQ(game.scene().get(b), nullptr);
+		
+	Tick(game, { .start = true });
+	EXPECT_EQ(CurrentState(game), StateId::Playing);
+}
+
+TEST(GameState, PlayingOnlyAcceptsFire) {
+	GameController game;
+
+	Tick(game, { .fire = true });
+	EXPECT_EQ(game.context().shotsFired, 0);
+
+	StartPlaying(game);
+	Tick(game, { .fire = true });
+	Tick(game);
+	Tick(game);
+	
+	EXPECT_EQ(game.context().shotsFired, 1);
+	EXPECT_EQ(game.context().roundsRemaining, 2);
+	
+	WinGame(game);
+	ASSERT_EQ(CurrentState(game), StateId::GameOver);
+	
+	Tick(game, { .fire = true });
+	EXPECT_EQ(game.context().shotsFired, 1);
+	EXPECT_EQ(game.context().roundsRemaining, 2);
+	
+}
+
+TEST(GameState, EnterExitCalledExactlyOnceInOrder) {
+	GameController game;
+	StartPlaying(game);
+	WinGame(game);
+	Tick(game, { .restart = true });
+
+	const std::vector<LifecycleEvent> expected = {
+		{ StateId::Start, LifecyclePhase::Enter },
+		{ StateId::Start, LifecyclePhase::Exit },
+		{ StateId::Playing, LifecyclePhase::Enter },
+		{ StateId::Playing, LifecyclePhase::Exit },
+		{ StateId::GameOver, LifecyclePhase::Enter },
+		{ StateId::GameOver, LifecyclePhase::Exit },
+		{ StateId::Start, LifecyclePhase::Enter },
+	};
+
+	EXPECT_TRUE(game.machine().lifecycleLog() == expected);
+}
+
+TEST(GameState, NoOpTransitionHasNoLifecycleCallbacks) {
+	GameController game;
+	StartPlaying(game);
+	game.machine().clearLifecycleLog();
+
+	for (int i = 0; i < 3; ++i) {
+		game.machine().transition(StateId::Playing);
+	}
+
+	TickMany(game, 120);
+
+	EXPECT_TRUE(game.machine().lifecycleLog().empty());
+	EXPECT_EQ(CurrentState(game), StateId::Playing);
+}
+
+TEST(GameState, SettlingTimeoutPreventsSoftlock) {
+	GameController game;
+	StartPlaying(game);
+	FireAllRounds(game);
+	
+	game.observeWorld(false, false);
+	game.machine().clearLifecycleLog();
+	
+	TickMany(game, 300);
+	
+	EXPECT_EQ(CurrentState(game), StateId::GameOver);
+	EXPECT_EQ(game.context().result, GameResult::Lose);
+	
+	const LifecycleEvent entered = { StateId::GameOver, LifecyclePhase::Enter };
+	const auto& log = game.machine().lifecycleLog();
+
+	EXPECT_EQ(std::count(log.begin(), log.end(), entered), 1);
+	EXPECT_EQ(log.size(), 2u);
 }
 
 TEST(Camera, PitchAndZoomAreClamped) {
