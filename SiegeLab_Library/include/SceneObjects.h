@@ -26,6 +26,7 @@ public:
 	const GameEntity* get(EntityId id) const;
 	void flushRemovals();
 	void markForRemovals(EntityId id) { pendingRemovals.push_back(id); }
+	void clear();
 
 private:
 	ObjectPool<GameEntity, MaxEntities> objectPool;
@@ -51,5 +52,12 @@ inline void SceneObjects<MaxEntities>::flushRemovals()
 		objectPool.destroy(id);
 	}
 
+	pendingRemovals.clear();
+}
+
+template<std::size_t MaxEntities>
+inline void SceneObjects<MaxEntities>::clear()
+{
+	objectPool.clear();
 	pendingRemovals.clear();
 }

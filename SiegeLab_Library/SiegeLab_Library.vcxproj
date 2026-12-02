@@ -119,7 +119,7 @@
       <LanguageStandard>stdcpp20</LanguageStandard>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <AdditionalIncludeDirectories>$(ProjectDir)include;..\Cyclone\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)include\StateMachine;$(ProjectDir)include;..\Cyclone\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>
@@ -158,6 +158,7 @@
     <ClInclude Include="include\framework.h" />
     <ClInclude Include="include\FreeCamera.h" />
     <ClInclude Include="include\Game.h" />
+    <ClInclude Include="include\GameController.h" />
     <ClInclude Include="include\GameEntity.h" />
     <ClInclude Include="include\ICameraController.h" />
     <ClInclude Include="include\InputController.h" />
@@ -166,6 +167,12 @@
     <ClInclude Include="include\OrbitCamera.h" />
     <ClInclude Include="include\pch.h" />
     <ClInclude Include="include\SceneObjects.h" />
+    <ClInclude Include="include\StateMachine\Context.h" />
+    <ClInclude Include="include\StateMachine\GameStateMachine.h" />
+    <ClInclude Include="include\StateMachine\IGameState.h" />
+    <ClInclude Include="include\StateMachine\States\GameOverState.h" />
+    <ClInclude Include="include\StateMachine\States\PlayingState.h" />
+    <ClInclude Include="include\StateMachine\States\StartState.h" />
     <ClInclude Include="include\Launcher.h" />
     <ClInclude Include="include\ShotSettings.h" />
   </ItemGroup>
@@ -177,6 +184,7 @@
     <ClCompile Include="src\EntityId.cpp" />
     <ClCompile Include="src\FreeCamera.cpp" />
     <ClCompile Include="src\Game.cpp" />
+    <ClCompile Include="src\GameController.cpp" />
     <ClCompile Include="src\GameEntity.cpp" />
     <ClCompile Include="src\ICameraController.cpp" />
     <ClCompile Include="src\InputSnapshot.cpp" />
@@ -189,6 +197,11 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="src\SceneObjects.cpp" />
+    <ClCompile Include="src\StateMachine\GameOverState.cpp" />
+    <ClCompile Include="src\StateMachine\GameStateMachine.cpp" />
+    <ClCompile Include="src\StateMachine\IGameState.cpp" />
+    <ClCompile Include="src\StateMachine\PlayingState.cpp" />
+    <ClCompile Include="src\StateMachine\StartState.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Cyclone\Cyclone.vcxproj">
