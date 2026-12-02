@@ -12,6 +12,7 @@ public:
 	Camera3D GetCamera() const override;
 	void Reset() override;
 
+	void SetYaw(float yaw_);
 	void SetYawPitch(float yaw_, float pitch_);
 	void SetDistance(float distance_);
 	void SetPitchLimits(float minPitch_, float maxPitch_);

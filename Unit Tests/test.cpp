@@ -139,6 +139,45 @@ TEST(launcher, DirectionIsNormalized)
 	EXPECT_NEAR(shotSettings_C2.direction.z, -0.3536, 1e-4);
 }
 
+TEST(launcher, ParametersAreClamped)
+{
+	Launcher launcher;
+	launcher.setAimParameters(45, -10, 30);
+	float azimuth = launcher.getAzimuth();
+	float elevation = launcher.getElevation();
+	float speed = launcher.getSpeed();
+
+	EXPECT_EQ(azimuth, 30);
+	EXPECT_EQ(elevation, 5);
+	EXPECT_EQ(speed, 22);
+}
+
+TEST(launcher, AimIsIndependentFromCamera)
+{
+	OrbitCamera orbit({ 2.0f, 1.0f, 0.0f }, 10.0f, 90.0f);
+	Launcher launcher;
+	InputController input;
+	ShotSettings shotSettings = launcher.shotSettings(20.f, 30.f);
+	orbit.SetYawPitch(0, 0);
+	launcher.aim(input.inputLauncher);
+
+	EXPECT_NEAR(shotSettings.direction.x, 0.8138f, 1e-4);
+	EXPECT_NEAR(shotSettings.direction.y, 0.5000f, 1e-4);
+	EXPECT_NEAR(shotSettings.direction.z, 0.2962f, 1e-4);
+
+	orbit.SetYaw(120);
+	launcher.aim(input.inputLauncher);
+
+	EXPECT_NEAR(shotSettings.direction.x, 0.8138f, 1e-4);
+	EXPECT_NEAR(shotSettings.direction.y, 0.5000f, 1e-4);
+	EXPECT_NEAR(shotSettings.direction.z, 0.2962f, 1e-4);
+}
+
+TEST(launcher, SelectsConcreteProjectileKind)
+{
+	Launcher launcher;
+}
+
 // #######################################
 
 // C01 - C05; CAM06 

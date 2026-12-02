@@ -25,7 +25,7 @@ void Game::Run()
 			camera.Reset();
 		}
 
-		camera.Update(cameraInput.capture(), GetFrameTime());
+		camera.Update(cameraInput.Capture(), GetFrameTime());
 
 		BeginDrawing();
 		ClearBackground(BLACK);

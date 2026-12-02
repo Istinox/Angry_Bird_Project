@@ -12,8 +12,9 @@ public:
         bool selectTypeHeavy = false;
     };
 
-	float readAxis(int negativeKey, int positiveKey);
-    InputSnapshot capture();
+	float ReadAxis(int negativeKey, int positiveKey);
+    InputSnapshot Capture();
+    void CaptureCanonKeys();
 
     InputLauncher inputLauncher;
 };

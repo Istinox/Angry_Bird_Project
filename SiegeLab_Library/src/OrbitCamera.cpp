@@ -57,6 +57,11 @@ void OrbitCamera::Reset() {
 	SetDistance(m_initialDistance);
 }
 
+void OrbitCamera::SetYaw(float yaw_)
+{
+	m_yaw = std::fmod(yaw_, FullTurn);
+}
+
 void OrbitCamera::SetYawPitch(float yaw_, float pitch_) {
 	m_yaw = std::fmod(yaw_, FullTurn);
 	m_pitch = ClampPitch(pitch_);
