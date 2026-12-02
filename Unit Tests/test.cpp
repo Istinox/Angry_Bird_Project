@@ -174,6 +174,13 @@ TEST(launcher, AimIsIndependentFromCamera)
 	launcher.aim(input.inputLauncher);
 
 	ExpectVector(shotSettings.direction, 0.8138f, 0.5000f, 0.2962f, 1e-4);
+}
+
+// GS01 – GS09
+
+constexpr float kStep = 1.0f / 60.0f;
+const EntityId kCageId = { 0, 1 };
+
 void Tick(GameController & game, GameCommands commands = {}, float dt = kStep) {
 	game.processInput(commands);
 	game.fixedTick(dt);
@@ -230,6 +237,7 @@ Vector3 LaunchDirection(float azimuth, float elevation) {
 TEST(Camera, TargetAndRadiusRemainStable)
 {
 	constexpr float PositionTolerance = 1e-3f;
+}
 
 StateId CurrentState(GameController & game) {
 	return game.machine().currentState();
