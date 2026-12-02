@@ -114,48 +114,39 @@ TEST(SceneObjects, EntitiesFactoryCreatesDerivedTypes)
 	ASSERT_NE(second, nullptr);
 }
 
-// GS01 – GS09
+// C01 - C05; CAM06 
 
-constexpr float kStep = 1.0f / 60.0f;
-const EntityId kCageId = { 0, 1 };
+constexpr float kPositionTolerance = 1e-3f;
+constexpr float kDirectionTolerance = 1e-4f;
+constexpr float kAngleTolerance = 1e-3f;
 
-void Tick(GameController & game, GameCommands commands = {}, float dt = kStep) {
-	game.processInput(commands);
-	game.fixedTick(dt);
+float Distance(Vector3 a, Vector3 b) {
+	
+	const float dx = a.x - b.x;
+	const float dy = a.y - b.y;
+	const float dz = a.z - b.z;
+	return std::sqrt(dx * dx + dy * dy + dz * dz);
 }
 
-void TickMany(GameController & game, int frames) {
-	for (int i = 0; i < frames; ++i) {
-		Tick(game);
-	}
+void ExpectVector(Vector3 actual, float x, float y, float z, float tolerance) {
+	EXPECT_NEAR(actual.x, x, tolerance);
+	EXPECT_NEAR(actual.y, y, tolerance);
+	EXPECT_NEAR(actual.z, z, tolerance);
 }
 
-void StartPlaying(GameController & game) {
-	Tick(game, { .start = true });
-}
-
-void WinGame(GameController & game) {
-	game.notifyCageDestroyed(kCageId);
-	Tick(game);
-}
-
-void FireAllRounds(GameController & game) {
-	while (game.context().roundsRemaining > 0) {
-		Tick(game, { .fire = true });
-	}
-}
-OrbitCamera MakeFlatOrbit(float speed) {
-
+OrbitCamera MakeFlatOrbit(float speed)
+{
 	OrbitCamera orbit({ 0.0f, 0.0f, 0.0f }, 10.0f, speed);
 
 	orbit.SetPitchLimits(-80.0f, 80.0f);
 	orbit.SetYawPitch(0.0f, 0.0f);
-
+	
 	return orbit;
 }
-
-void HoldYaw(OrbitCamera& orbit, int frames, float dt) {
+	
+void HoldYaw(OrbitCamera & orbit, int frames, float dt) {
 	InputSnapshot input;
+
 	input.orbitYawAxis = 1.0f;
 	for (int i = 0; i < frames; ++i) {
 		orbit.Update(input, dt);
@@ -165,25 +156,146 @@ void HoldYaw(OrbitCamera& orbit, int frames, float dt) {
 Vector3 LaunchDirection(float azimuth, float elevation) {
 	const float a = azimuth * DEG2RAD;
 	const float e = elevation * DEG2RAD;
+
 	return { std::cos(e) * std::cos(a), std::sin(e), std::cos(e) * std::sin(a) };
 }
 
-TEST(Camera, TargetAndRadiusRemainStable)
-{
-	constexpr float PositionTolerance = 1e-3f;
+TEST(Camera, TargetAndRadiusRemainStable) {
+	OrbitCamera orbit({ 2.0f, 1.0f, 0.0f }, 10.0f, 90.0f);
+	const Vector3 target = { 2.0f, 1.0f, 0.0f };
 
-StateId CurrentState(GameController & game) {
+	orbit.SetYawPitch(0.0f, 20.0f);
+	ExpectVector(orbit.GetPosition(), 2.0f, 4.4202f, 9.3969f, kPositionTolerance);
+	EXPECT_NEAR(Distance(orbit.GetPosition(), target), 10.0f, kPositionTolerance);
+
+	orbit.SetYawPitch(90.0f, 30.0f);
+	ExpectVector(orbit.GetPosition(), 10.6603f, 6.0f, 0.0f, kPositionTolerance);
+	ExpectVector(orbit.GetCamera().target, 2.0f, 1.0f, 0.0f, kPositionTolerance);
+	EXPECT_NEAR(Distance(orbit.GetPosition(), target), 10.0f, kPositionTolerance);
+}
+
+TEST(Camera, PitchAndZoomAreClamped) {
+	OrbitCamera orbit({ 0.0f, 0.0f, 0.0f }, 10.0f, 90.0f);
+
+	orbit.SetPitchLimits(10.0f, 80.0f);
+	orbit.SetDistanceLimits(4.0f, 25.0f);
+	orbit.SetYawPitch(0.0f, -30.0f);
+	orbit.SetDistance(2.0f);
+	
+	EXPECT_NEAR(orbit.GetPitch(), 10.0f, kAngleTolerance);
+	
+	EXPECT_NEAR(orbit.GetDistance(), 4.0f, kPositionTolerance);
+	
+	orbit.SetYawPitch(0.0f, 100.0f);
+	orbit.SetDistance(40.0f);
+	
+	EXPECT_NEAR(orbit.GetPitch(), 80.0f, kAngleTolerance);
+	EXPECT_NEAR(orbit.GetDistance(), 25.0f, kPositionTolerance);
+}
+
+TEST(Camera, FullTurnReturnsToSamePose) {
+	OrbitCamera orbit({ 0.0f, 0.0f, 0.0f }, 10.0f, 90.0f);
+
+	orbit.SetYawPitch(30.0f, 20.0f);
+	const Vector3 before = orbit.GetPosition();
+	ExpectVector(before, 4.6985f, 3.4202f, 8.1380f, kPositionTolerance);
+
+	orbit.SetYawPitch(390.0f, 20.0f);
+	const Vector3 after = orbit.GetPosition();
+	ExpectVector(after, 4.6985f, 3.4202f, 8.1380f, kPositionTolerance);
+
+	EXPECT_LT(Distance(before, after), 1e-4f);
+}
+
+TEST(Camera, RotationSpeedUsesDeltaTime) {
+	OrbitCamera single = MakeFlatOrbit(90.0f);
+	OrbitCamera split = MakeFlatOrbit(90.0f);
+
+	HoldYaw(single, 1, 0.5f);
+	HoldYaw(split, 2, 0.25f);
+
+	EXPECT_NEAR(single.GetYaw(), 45.0f, kAngleTolerance);
+	EXPECT_NEAR(split.GetYaw(), 45.0f, kAngleTolerance);
+
+	ExpectVector(single.GetPosition(), 7.0711f, 0.0f, 7.0711f, kPositionTolerance);
+	ExpectVector(split.GetPosition(), 7.0711f, 0.0f, 7.0711f, kPositionTolerance);
+	
+	EXPECT_LT(Distance(single.GetPosition(), split.GetPosition()), kPositionTolerance);
+}
+
+TEST(Camera, KeyboardIsFrameRateIndependent) {
+	OrbitCamera at60 = MakeFlatOrbit(30.0f);
+	OrbitCamera at30 = MakeFlatOrbit(30.0f);
+	
+	HoldYaw(at60, 60, 1.0f / 60.0f);
+	HoldYaw(at30, 30, 1.0f / 30.0f);
+	
+	EXPECT_NEAR(at60.GetYaw(), 30.0f, kAngleTolerance);
+	EXPECT_NEAR(at30.GetYaw(), 30.0f, kAngleTolerance);
+	
+	ExpectVector(at60.GetPosition(), 5.0f, 0.0f, 8.6603f, kPositionTolerance);
+	ExpectVector(at30.GetPosition(), 5.0f, 0.0f, 8.6603f, kPositionTolerance);
+	ExpectVector(at60.GetTarget(), 0.0f, 0.0f, 0.0f, kPositionTolerance);
+	
+	EXPECT_NEAR(at60.GetPitch(), 0.0f, kAngleTolerance);
+	EXPECT_NEAR(at30.GetPitch(), 0.0f, kAngleTolerance);
+}
+
+TEST(Camera, ManagerCanReplaceController) {
+	OrbitCamera orbit({ 0.0f, 0.0f, 0.0f }, 10.0f, 90.0f);
+	FreeCamera freeCamera({ 5.0f, 2.0f, 5.0f }, 5.0f, 90.0f);
+	CameraManager manager;
+	
+	manager.SetActive(&orbit);
+	ExpectVector(manager.GetCamera().position, orbit.GetPosition().x, orbit.GetPosition().y, orbit.GetPosition().z, kPositionTolerance);
+	
+	manager.SetActive(&freeCamera);
+	ExpectVector(manager.GetCamera().position, 5.0f, 2.0f, 5.0f, kPositionTolerance);
+	ExpectVector(LaunchDirection(20.0f, 30.0f), 0.8138f, 0.5000f, 0.2962f, kDirectionTolerance);
+}
+
+// GS01 - GS09
+
+constexpr float kStep = 1.0f / 60.0f;
+const EntityId kCageId = { 0, 1 };
+
+void Tick(GameController& game, GameCommands commands = {}, float dt = kStep) {
+	game.processInput(commands);
+	game.fixedTick(dt);
+}
+
+void TickMany(GameController& game, int frames) {
+	for (int i = 0; i < frames; ++i) {
+		Tick(game);
+	}
+}
+
+void StartPlaying(GameController& game) {
+	Tick(game, { .start = true });
+}
+
+void WinGame(GameController& game) {
+	game.notifyCageDestroyed(kCageId);
+	Tick(game);
+}
+
+void FireAllRounds(GameController& game) {
+	while (game.context().roundsRemaining > 0) {
+		Tick(game, { .fire = true });
+	}
+}
+
+StateId CurrentState(GameController& game) {
 	return game.machine().currentState();
 }
 
 TEST(GameState, StartToPlaying) {
-	
 	GameController game;
-		
+
 	Tick(game, { .fire = true });
 	EXPECT_EQ(CurrentState(game), StateId::Start);
 	EXPECT_EQ(game.context().shotsFired, 0);
-		
+
 	Tick(game, { .start = true });
 	EXPECT_EQ(CurrentState(game), StateId::Playing);
 	EXPECT_EQ(game.context().roundsRemaining, 3);
@@ -192,51 +304,47 @@ TEST(GameState, StartToPlaying) {
 
 TEST(GameState, WinShowsGameOver) {
 	GameController game;
-
 	StartPlaying(game);
+
 	WinGame(game);
-	
 	EXPECT_EQ(CurrentState(game), StateId::GameOver);
 	EXPECT_EQ(game.context().result, GameResult::Win);
 	EXPECT_EQ(game.context().cagesRemaining, 0);
 	EXPECT_EQ(game.context().score, game.context().cageScore);
-	
-	WinGame(game); // evenement en double : aucun effet
+
+	WinGame(game);
 	EXPECT_EQ(CurrentState(game), StateId::GameOver);
 	EXPECT_EQ(game.context().score, game.context().cageScore);
 }
 
 TEST(GameState, LoseWaitsForSettling) {
 	GameController game;
-
 	StartPlaying(game);
 	FireAllRounds(game);
 	ASSERT_EQ(game.context().roundsRemaining, 0);
-	
+
 	game.observeWorld(true, false);
 	TickMany(game, 120);
 	EXPECT_EQ(CurrentState(game), StateId::Playing);
-	
-	game.observeWorld(false, true);
+
+	game.observeWorld(false, true); 
 	TickMany(game, 59);
 	EXPECT_EQ(CurrentState(game), StateId::Playing);
 
-	TickMany(game, 31);
+	TickMany(game, 31); 
 	EXPECT_EQ(CurrentState(game), StateId::GameOver);
 	EXPECT_EQ(game.context().result, GameResult::Lose);
 }
 
-TEST(GameState, RestartResetsEverything) {	
+TEST(GameState, RestartResetsEverything) {
 	GameController game;
-
 	StartPlaying(game);
 	const EntityId a = game.scene().createEntity<GameEntity>();
 	const EntityId b = game.scene().createEntity<GameEntity>();
-	
 	WinGame(game);
 	ASSERT_EQ(CurrentState(game), StateId::GameOver);
 	ASSERT_EQ(game.context().score, game.context().cageScore);
-	
+
 	Tick(game, { .restart = true });
 	EXPECT_EQ(CurrentState(game), StateId::Start);
 	EXPECT_EQ(game.context().score, 0);
@@ -244,7 +352,7 @@ TEST(GameState, RestartResetsEverything) {
 	EXPECT_EQ(game.context().cagesRemaining, 1);
 	EXPECT_EQ(game.scene().get(a), nullptr);
 	EXPECT_EQ(game.scene().get(b), nullptr);
-		
+
 	Tick(game, { .start = true });
 	EXPECT_EQ(CurrentState(game), StateId::Playing);
 }
@@ -259,17 +367,14 @@ TEST(GameState, PlayingOnlyAcceptsFire) {
 	Tick(game, { .fire = true });
 	Tick(game);
 	Tick(game);
-	
 	EXPECT_EQ(game.context().shotsFired, 1);
 	EXPECT_EQ(game.context().roundsRemaining, 2);
-	
+
 	WinGame(game);
 	ASSERT_EQ(CurrentState(game), StateId::GameOver);
-	
 	Tick(game, { .fire = true });
 	EXPECT_EQ(game.context().shotsFired, 1);
 	EXPECT_EQ(game.context().roundsRemaining, 2);
-	
 }
 
 TEST(GameState, EnterExitCalledExactlyOnceInOrder) {
@@ -287,7 +392,6 @@ TEST(GameState, EnterExitCalledExactlyOnceInOrder) {
 		{ StateId::GameOver, LifecyclePhase::Exit },
 		{ StateId::Start, LifecyclePhase::Enter },
 	};
-
 	EXPECT_TRUE(game.machine().lifecycleLog() == expected);
 }
 
@@ -296,10 +400,8 @@ TEST(GameState, NoOpTransitionHasNoLifecycleCallbacks) {
 	StartPlaying(game);
 	game.machine().clearLifecycleLog();
 
-	for (int i = 0; i < 3; ++i) {
+	for (int i = 0; i < 3; ++i)
 		game.machine().transition(StateId::Playing);
-	}
-
 	TickMany(game, 120);
 
 	EXPECT_TRUE(game.machine().lifecycleLog().empty());
@@ -310,100 +412,15 @@ TEST(GameState, SettlingTimeoutPreventsSoftlock) {
 	GameController game;
 	StartPlaying(game);
 	FireAllRounds(game);
-	
 	game.observeWorld(false, false);
 	game.machine().clearLifecycleLog();
-	
+
 	TickMany(game, 300);
-	
+
 	EXPECT_EQ(CurrentState(game), StateId::GameOver);
 	EXPECT_EQ(game.context().result, GameResult::Lose);
-	
 	const LifecycleEvent entered = { StateId::GameOver, LifecyclePhase::Enter };
 	const auto& log = game.machine().lifecycleLog();
-
 	EXPECT_EQ(std::count(log.begin(), log.end(), entered), 1);
 	EXPECT_EQ(log.size(), 2u);
-}
-
-TEST(Camera, PitchAndZoomAreClamped) {
-	OrbitCamera orbit({ 0.0f, 0.0f, 0.0f }, 10.0f, 90.0f);
-	orbit.SetPitchLimits(10.0f, 80.0f);
-	orbit.SetDistanceLimits(4.0f, 25.0f);
-
-	orbit.SetYawPitch(0.0f, -30.0f);
-	orbit.SetDistance(2.0f);
-	EXPECT_NEAR(orbit.GetPitch(), 10.0f, 1e-3f);
-	EXPECT_NEAR(orbit.GetDistance(), 4.0f, 1e-3f);
-
-	orbit.SetYawPitch(0.0f, 100.0f);
-	orbit.SetDistance(40.0f);
-	EXPECT_NEAR(orbit.GetPitch(), 80.0f, 1e-3f);
-	EXPECT_NEAR(orbit.GetDistance(), 25.0f, 1e-3f);
-}
-
-TEST(Camera, FullTurnReturnsToSamePose) {
-	OrbitCamera orbit({ 0.0f, 0.0f, 0.0f }, 10.0f, 90.0f);
-
-	orbit.SetYawPitch(30.0f, 20.0f);
-	const Vector3 before = orbit.GetPosition();
-	ExpectVector(before, 4.6985f, 3.4202f, 8.1380f, 1e-3f);
-
-	orbit.SetYawPitch(390.0f, 20.0f);
-	const Vector3 after = orbit.GetPosition();
-	ExpectVector(after, 4.6985f, 3.4202f, 8.1380f, 1e-3f);
-	EXPECT_LT(Distance(before, after), 1e-4f);
-}
-
-TEST(Camera, RotationSpeedUsesDeltaTime) {
-	OrbitCamera single = MakeFlatOrbit(90.0f);
-	OrbitCamera split = MakeFlatOrbit(90.0f);
-
-	HoldYaw(single, 1, 0.5f);
-	HoldYaw(split, 2, 0.25f);
-
-	EXPECT_NEAR(single.GetYaw(), 45.0f, 1e-3f);
-	EXPECT_NEAR(split.GetYaw(), 45.0f, 1e-3f);
-
-	ExpectVector(single.GetPosition(), 7.0711f, 0.0f, 7.0711f, 1e-3f);
-	ExpectVector(split.GetPosition(), 7.0711f, 0.0f, 7.0711f, 1e-3f);
-	EXPECT_LT(Distance(single.GetPosition(), split.GetPosition()), 1e-3f);
-}
-
-TEST(Camera, KeyboardDragIsFrameRateIndependent) {
-	OrbitCamera at60 = MakeFlatOrbit(30.0f);
-	OrbitCamera at30 = MakeFlatOrbit(30.0f);
-
-	HoldYaw(at60, 60, 1.0f / 60.0f);
-	HoldYaw(at30, 30, 1.0f / 30.0f);
-
-	EXPECT_NEAR(at60.GetYaw(), 30.0f, 1e-3f);
-	EXPECT_NEAR(at30.GetYaw(), 30.0f, 1e-3f);
-	
-	ExpectVector(at60.GetPosition(), 5.0f, 0.0f, 8.6603f, 1e-3f);
-	ExpectVector(at30.GetPosition(), 5.0f, 0.0f, 8.6603f, 1e-3f);
-	ExpectVector(at60.GetTarget(), 0.0f, 0.0f, 0.0f, 1e-3f);
-	
-	EXPECT_NEAR(at60.GetPitch(), 0.0f, 1e-3f);
-	EXPECT_NEAR(at30.GetPitch(), 0.0f, 1e-3f);
-}
-
-TEST(Camera, ManagerCanReplaceController) {
-	OrbitCamera orbit({ 0.0f, 0.0f, 0.0f }, 10.0f, 90.0f);
-
-	FreeCamera freeCamera({ 5.0f, 2.0f, 5.0f }, 5.0f, 90.0f);
-	CameraManager manager;
-
-	manager.SetActive(&orbit);
-	ExpectVector(
-		manager.GetCamera().position,
-		orbit.GetPosition().x,
-		orbit.GetPosition().y, 
-		orbit.GetPosition().z, 
-		1e-3f
-	);
-
-	manager.SetActive(&freeCamera);
-	ExpectVector(manager.GetCamera().position, 5.0f, 2.0f, 5.0f, 1e-3f);
-	ExpectVector(LaunchDirection(20.0f, 30.0f), 0.8138f, 0.5000f, 0.2962f, 1e-4f);
 }
