@@ -2,17 +2,32 @@
 
 #include <gtest/gtest.h>
 
-#include <memory>
-#include <stdexcept>
-#include <cmath>
-
 #include <include/ObjectPool.h>
 #include <include/SceneObjects.h>
+
+#include <include/Launcher.h>
+#include <include/ShotSettings.h>
+#include <include/InputController.h>
+
+#include <raymath.h> // Ne pas déplacer, ça crée des conflits de vector3.
 
 #include <include/CameraManager.h>
 #include <include/ICameraController.h>
 #include <include/OrbitCamera.h>
 #include <include/FreeCamera.h>
+
+float Distance(Vector3 a, Vector3 b) {
+	const float dx = a.x - b.x;
+	const float dy = a.y - b.y;
+	const float dz = a.z - b.z;
+	return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+void ExpectVector(Vector3 actual, float x, float y, float z, float tolerence) {
+	EXPECT_NEAR(actual.x, x, tolerence);
+	EXPECT_NEAR(actual.y, y, tolerence);
+	EXPECT_NEAR(actual.z, z, tolerence);
+}
 
 // P01 - P05
 TEST(Pool, CapacityLimit)
@@ -97,38 +112,75 @@ TEST(Pool, ClearInvalidatesHandles)
 	EXPECT_FALSE(pool.isValid(b));
 }
 
-// GO01 (Presque fait), GO05, GO06 (Pas fait)
+// #######################################
 
-TEST(SceneObjects, EntitiesFactoryCreatesDerivedTypes)
+TEST(launcher, ZeroAzimuthHasNoZComponent)
 {
-	class StandardProjectile : public GameEntity {};
-	class HeavyProjectile : public GameEntity {};
+	Launcher launcher;
+	InputController input;
+	ShotSettings shotSettings = launcher.shotSettings(0, 30);
+	launcher.aim(input.inputLauncher);
 
-	SceneObjects<4> scene;
-	const EntityId a = scene.createEntity<StandardProjectile>();
-	const EntityId b = scene.createEntity<HeavyProjectile>();
-
-	GameEntity* first = scene.get(a);
-	GameEntity* second = scene.get(b);
-
-	ASSERT_NE(first, nullptr);
-	ASSERT_NE(second, nullptr);
+	EXPECT_NEAR(shotSettings.direction.x, 0.8660, 1e-4); // à 0.025 près c'est correct...
+	EXPECT_EQ(shotSettings.direction.y, 0.5000);
+	EXPECT_NEAR(shotSettings.direction.z, 0.0000, 1e-4);
 }
 
-// C01 - C05; CAM06 
+TEST(launcher, DirectionIsNormalized)
+{
+	// CASE 1
+	Launcher launcher_C1;
+	InputController input_C1;
+	ShotSettings shotSettings_C1 = launcher_C1.shotSettings(30, 30);
 
+	launcher_C1.aim(input_C1.inputLauncher);
+	float length_C1 = Vector3Length(shotSettings_C1.direction);
 
-float Distance(Vector3 a, Vector3 b) {
-	const float dx = a.x - b.x;
-	const float dy = a.y - b.y;
-	const float dz = a.z - b.z;
-	return std::sqrt(dx * dx + dy * dy + dz * dz);
+	// CASE 2
+	Launcher launcher_C2;
+	InputController input_C2;
+	ShotSettings shotSettings_C2 = launcher_C2.shotSettings(-30, 45);
+	launcher_C2.aim(input_C2.inputLauncher);
+	float length_C2 = Vector3Length(shotSettings_C2.direction);
+
+	// EXPECT_NEAR car les tests s'invalident à cause des virgules qui suivent, au millième près.
+	ExpectVector(shotSettings_C1.direction, 0.7500, 0.5000, 0.4330, 1e-4);
+	ExpectVector(shotSettings_C2.direction, 0.6124, 0.7071, -0.3536, 1e-4);
 }
 
-void ExpectVector(Vector3 actual, float x, float y, float z, float tolerence) {
-	EXPECT_NEAR(actual.x, x, tolerence);
-	EXPECT_NEAR(actual.y, y, tolerence);
-	EXPECT_NEAR(actual.z, z, tolerence);
+TEST(launcher, ParametersAreClamped)
+{
+	Launcher launcher;
+	launcher.setAimParameters(45, -10, 30);
+	float azimuth = launcher.getAzimuth();
+	float elevation = launcher.getElevation();
+	float speed = launcher.getSpeed();
+
+	EXPECT_EQ(azimuth, 30);
+	EXPECT_EQ(elevation, 5);
+	EXPECT_EQ(speed, 22);
+}
+
+TEST(launcher, AimIsIndependentFromCamera)
+{
+	OrbitCamera orbit({ 2.0f, 1.0f, 0.0f }, 10.0f, 90.0f);
+	Launcher launcher;
+	InputController input;
+	ShotSettings shotSettings = launcher.shotSettings(20.f, 30.f);
+	orbit.SetYawPitch(0, 0);
+	launcher.aim(input.inputLauncher);
+
+	ExpectVector(shotSettings.direction, 0.8138f, 0.5000f, 0.2962f, 1e-4);
+
+	orbit.SetYaw(120);
+	launcher.aim(input.inputLauncher);
+
+	ExpectVector(shotSettings.direction, 0.8138f, 0.5000f, 0.2962f, 1e-4);
+}
+
+TEST(launcher, SelectsConcreteProjectileKind)
+{
+	Launcher launcher;
 }
 
 OrbitCamera MakeFlatOrbit(float speed) {

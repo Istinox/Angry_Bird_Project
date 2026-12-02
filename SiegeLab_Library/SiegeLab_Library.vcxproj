@@ -166,15 +166,19 @@
     <ClInclude Include="include\OrbitCamera.h" />
     <ClInclude Include="include\pch.h" />
     <ClInclude Include="include\SceneObjects.h" />
+    <ClInclude Include="include\Launcher.h" />
+    <ClInclude Include="include\ShotSettings.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\CameraManager.cpp" />
+    <ClCompile Include="src\InputController.cpp" />
+    <ClCompile Include="src\ShotSettings.cpp" />
+    <ClCompile Include="src\Launcher.cpp" />
     <ClCompile Include="src\EntityId.cpp" />
     <ClCompile Include="src\FreeCamera.cpp" />
     <ClCompile Include="src\Game.cpp" />
     <ClCompile Include="src\GameEntity.cpp" />
     <ClCompile Include="src\ICameraController.cpp" />
-    <ClCompile Include="src\InputController.cpp" />
     <ClCompile Include="src\InputSnapshot.cpp" />
     <ClCompile Include="src\ObjectPool.cpp" />
     <ClCompile Include="src\OrbitCamera.cpp" />
