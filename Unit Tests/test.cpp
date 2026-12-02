@@ -30,6 +30,76 @@ void ExpectVector(Vector3 actual, float x, float y, float z, float tolerence) {
 	EXPECT_NEAR(actual.z, z, tolerence);
 }
 
+constexpr float kStep = 1.0f / 60.0f;
+const EntityId kCageId = { 0, 1 };
+
+void Tick(GameController& game, GameCommands commands = {}, float dt = kStep) {
+	game.processInput(commands);
+	game.fixedTick(dt);
+}
+
+void TickMany(GameController& game, int frames) {
+	for (int i = 0; i < frames; ++i) {
+		Tick(game);
+	}
+}
+
+void StartPlaying(GameController& game) {
+	Tick(game, { .start = true });
+}
+
+void WinGame(GameController& game) {
+	game.notifyCageDestroyed(kCageId);
+	Tick(game);
+}
+
+void FireAllRounds(GameController& game) {
+	while (game.context().roundsRemaining > 0) {
+		Tick(game, { .fire = true });
+	}
+}
+
+StateId CurrentState(GameController& game) {
+	return game.machine().currentState();
+}
+
+// C01 - C05; CAM06 
+
+constexpr float kPositionTolerance = 1e-3f;
+constexpr float kDirectionTolerance = 1e-4f;
+constexpr float kAngleTolerance = 1e-3f;
+
+TEST(launcher, SelectsConcreteProjectileKind)
+{
+	Launcher launcher;
+}
+
+OrbitCamera MakeFlatOrbit(float speed)
+{
+	OrbitCamera orbit({ 0.0f, 0.0f, 0.0f }, 10.0f, speed);
+
+	orbit.SetPitchLimits(-80.0f, 80.0f);
+	orbit.SetYawPitch(0.0f, 0.0f);
+
+	return orbit;
+}
+
+void HoldYaw(OrbitCamera& orbit, int frames, float dt) {
+	InputSnapshot input;
+
+	input.orbitYawAxis = 1.0f;
+	for (int i = 0; i < frames; ++i) {
+		orbit.Update(input, dt);
+	}
+}
+
+Vector3 LaunchDirection(float azimuth, float elevation) {
+	const float a = azimuth * DEG2RAD;
+	const float e = elevation * DEG2RAD;
+
+	return { std::cos(e) * std::cos(a), std::sin(e), std::cos(e) * std::sin(a) };
+}
+
 // P01 - P05
 TEST(Pool, CapacityLimit)
 {
@@ -142,8 +212,8 @@ TEST(launcher, DirectionIsNormalized)
 	float length_C2 = Vector3Length(shotSettings_C2.direction);
 
 	// EXPECT_NEAR car les tests s'invalident à cause des virgules qui suivent, au millième près.
-	ExpectVector(shotSettings_C1.direction, 0.7500, 0.5000, 0.4330, 1e-4);
-	ExpectVector(shotSettings_C2.direction, 0.6124, 0.7071, -0.3536, 1e-4);
+	ExpectVector(shotSettings_C1.direction, 0.7500f, 0.5000f, 0.4330f, 1e-4f);
+	ExpectVector(shotSettings_C2.direction, 0.6124f, 0.7071f, -0.3536f, 1e-4f);
 }
 
 TEST(launcher, ParametersAreClamped)
@@ -168,65 +238,12 @@ TEST(launcher, AimIsIndependentFromCamera)
 	orbit.SetYawPitch(0, 0);
 	launcher.aim(input.inputLauncher);
 
-	ExpectVector(shotSettings.direction, 0.8138f, 0.5000f, 0.2962f, 1e-4);
+	ExpectVector(shotSettings.direction, 0.8138f, 0.5000f, 0.2962f, 1e-4f);
 
 	orbit.SetYaw(120);
 	launcher.aim(input.inputLauncher);
 
-	ExpectVector(shotSettings.direction, 0.8138f, 0.5000f, 0.2962f, 1e-4);
-}
-
-// C01 - C05; CAM06 
-
-constexpr float kPositionTolerance = 1e-3f;
-constexpr float kDirectionTolerance = 1e-4f;
-constexpr float kAngleTolerance = 1e-3f;
-
-void Tick(GameController & game, GameCommands commands = {}, float dt = kStep) {
-	game.processInput(commands);
-	game.fixedTick(dt);
-}
-
-TEST(launcher, SelectsConcreteProjectileKind)
-{
-	Launcher launcher;
-}
-void TickMany(GameController & game, int frames) {
-	for (int i = 0; i < frames; ++i) {
-		Tick(game);
-	}
-}
-
-void ExpectVector(Vector3 actual, float x, float y, float z, float tolerance) {
-	EXPECT_NEAR(actual.x, x, tolerance);
-	EXPECT_NEAR(actual.y, y, tolerance);
-	EXPECT_NEAR(actual.z, z, tolerance);
-}
-
-OrbitCamera MakeFlatOrbit(float speed)
-{
-	OrbitCamera orbit({ 0.0f, 0.0f, 0.0f }, 10.0f, speed);
-
-	orbit.SetPitchLimits(-80.0f, 80.0f);
-	orbit.SetYawPitch(0.0f, 0.0f);
-	
-	return orbit;
-}
-	
-void HoldYaw(OrbitCamera & orbit, int frames, float dt) {
-	InputSnapshot input;
-
-	input.orbitYawAxis = 1.0f;
-	for (int i = 0; i < frames; ++i) {
-		orbit.Update(input, dt);
-	}
-}
-
-Vector3 LaunchDirection(float azimuth, float elevation) {
-	const float a = azimuth * DEG2RAD;
-	const float e = elevation * DEG2RAD;
-
-	return { std::cos(e) * std::cos(a), std::sin(e), std::cos(e) * std::sin(a) };
+	ExpectVector(shotSettings.direction, 0.8138f, 0.5000f, 0.2962f, 1e-4f);
 }
 
 TEST(Camera, TargetAndRadiusRemainStable) {
@@ -324,39 +341,6 @@ TEST(Camera, ManagerCanReplaceController) {
 }
 
 // GS01 - GS09
-
-constexpr float kStep = 1.0f / 60.0f;
-const EntityId kCageId = { 0, 1 };
-
-void Tick(GameController& game, GameCommands commands = {}, float dt = kStep) {
-	game.processInput(commands);
-	game.fixedTick(dt);
-}
-
-void TickMany(GameController& game, int frames) {
-	for (int i = 0; i < frames; ++i) {
-		Tick(game);
-	}
-}
-
-void StartPlaying(GameController& game) {
-	Tick(game, { .start = true });
-}
-
-void WinGame(GameController& game) {
-	game.notifyCageDestroyed(kCageId);
-	Tick(game);
-}
-
-void FireAllRounds(GameController& game) {
-	while (game.context().roundsRemaining > 0) {
-		Tick(game, { .fire = true });
-	}
-}
-
-StateId CurrentState(GameController& game) {
-	return game.machine().currentState();
-}
 
 TEST(GameState, StartToPlaying) {
 	GameController game;
