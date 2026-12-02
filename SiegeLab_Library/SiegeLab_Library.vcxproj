@@ -153,6 +153,8 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="include\Audio\AudioFeedback.h" />
+    <ClInclude Include="include\Audio\ICollisionListener.h" />
     <ClInclude Include="include\CameraManager.h" />
     <ClInclude Include="include\EntityId.h" />
     <ClInclude Include="include\framework.h" />
@@ -177,6 +179,8 @@
     <ClInclude Include="include\ShotSettings.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\Audio\AudioFeedback.cpp" />
+    <ClCompile Include="src\Audio\ICollisionListener.cpp" />
     <ClCompile Include="src\CameraManager.cpp" />
     <ClCompile Include="src\InputController.cpp" />
     <ClCompile Include="src\ShotSettings.cpp" />
