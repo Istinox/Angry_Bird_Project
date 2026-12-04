@@ -1,5 +1,6 @@
 #include "TrajectoryPredictor.h"
 
+#include <cmath>
 #include <cstddef>
 #include <optional>
 
@@ -16,7 +17,7 @@ cyclone::Vector3 ToCyclone(::Vector3 v_)
 	return cyclone::Vector3(v_.x, v_.y, v_.z);
 }
 
-::Vector3 ToRaylib(const cyclone::Vector3& v_)
+Vector3 ToRaylib(const cyclone::Vector3& v_)
 {
 	return ::Vector3{ static_cast<float>(v_.x), static_cast<float>(v_.y),
 		static_cast<float>(v_.z) };
@@ -25,7 +26,7 @@ cyclone::Vector3 ToCyclone(::Vector3 v_)
 class GhostBody
 {
 public:
-	GhostBody(::Vector3 origin_, ::Vector3 velocity_,
+	GhostBody(Vector3 origin_, ::Vector3 velocity_,
 		const GhostProfile& profile_)
 	{
 		m_body.setMass(profile_.mass);
@@ -79,12 +80,12 @@ void ConfigureObstacle(GhostObstacle& obstacle_,
 	const ObstacleSnapshot& snapshot_)
 {
 	cyclone::RigidBody& body = obstacle_.body;
-	const Quaternion& q = snapshot_.orientation;
 
 	body.setInverseMass(0.0f);
 	body.setInverseInertiaTensor(cyclone::Matrix3());
 	body.setPosition(ToCyclone(snapshot_.center));
-	body.setOrientation(q.w, q.x, q.y, q.z);
+	const float halfAngle = snapshot_.yawDegrees * DEG2RAD * 0.5f;
+	body.setOrientation(std::cos(halfAngle), 0.0f, std::sin(halfAngle), 0.0f);
 	body.calculateDerivedData();
 
 	obstacle_.box.body = &body;
@@ -106,7 +107,7 @@ struct GhostHit
 {
 	GhostHitKind kind = GhostHitKind::None;
 	int obstacleIndex = -1;
-	::Vector3 point{ 0.0f, 0.0f, 0.0f };
+	Vector3 point{ 0.0f, 0.0f, 0.0f };
 	float penetration = 0.0f;
 };
 
@@ -172,9 +173,11 @@ std::optional<GhostHit> FindDeepestContact(const GhostBody& ghost_,
 
 ::Vector3 InitialVelocity(const ShotSettings& settings_)
 {
-	return ::Vector3{ settings_.direction.x * settings_.speed,
+	return ::Vector3 { 
+		settings_.direction.x * settings_.speed,
 		settings_.direction.y * settings_.speed,
-		settings_.direction.z * settings_.speed };
+		settings_.direction.z * settings_.speed 
+	};
 }
 
 GhostProfile MakeGhostProfile(ProjectileKind kind_)

@@ -20,7 +20,7 @@ struct ObstacleSnapshot
 {
 	Vector3 center{ 0.0f, 0.0f, 0.0f };
 	Vector3 halfSize{ 0.5f, 0.5f, 0.5f };
-	Quaternion orientation{ 0.0f, 0.0f, 0.0f, 1.0f }; 
+	float yawDegrees = 0.0f;
 };
 
 enum class GhostHitKind

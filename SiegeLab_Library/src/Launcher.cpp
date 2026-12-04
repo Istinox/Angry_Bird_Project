@@ -27,7 +27,9 @@ ShotSettings Launcher::shotSettings(float azimuth_, float elevation_) const
 
     ShotSettings settings
     {
+        .origin = origin,
         .direction = Vector3Normalize(direction),
+        .speed = speed,
         .projectileKind = projectileKind,
     };
 
